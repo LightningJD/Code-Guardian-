@@ -8,7 +8,7 @@ export function isSupportedImageType(type: string): boolean {
 
 export function validateImages(files: File[]): { valid: File[]; error?: string } {
   if (files.length > MAX_IMAGES) {
-    return { valid: [], error: \`You can only upload up to \${MAX_IMAGES} images at a time.\` };
+    return { valid: [], error: `You can only upload up to ${MAX_IMAGES} images at a time.` };
   }
 
   const unsupported = files.find((f) => !isSupportedImageType(f.type));

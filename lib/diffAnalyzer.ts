@@ -1,4 +1,5 @@
 import { DiffSummary, Mode } from "./types";
+import { scanCodeForSecurity } from "./securityScanner";
 
 export function analyzeDiff(codeContent: string, mode: Mode): DiffSummary {
   const lines = codeContent.split("\n").filter((l) => l.trim().length > 0);
@@ -27,7 +28,6 @@ export function analyzeDiff(codeContent: string, mode: Mode): DiffSummary {
 
   const warnings: string[] = [];
 
-  // Mode-specific warnings
   if (mode === "bug-fix" && totalLines > 20) {
     warnings.push("⚠️ That's a lot of changes for a fix. Review carefully.");
   }
@@ -42,7 +42,9 @@ export function analyzeDiff(codeContent: string, mode: Mode): DiffSummary {
     warnings.push("⚠️ Several new imports added. Make sure these are all necessary.");
   }
 
-  return { totalLines, newImports, newCodeUnits, estimatedImpact, warnings };
+  const securityFlags = scanCodeForSecurity(codeContent);
+
+  return { totalLines, newImports, newCodeUnits, estimatedImpact, warnings, securityFlags };
 }
 
 export function extractCodeBlocks(text: string): string[] {

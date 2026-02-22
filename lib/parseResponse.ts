@@ -6,6 +6,7 @@ const SECTION_MAP: { tag: string; id: string; label: string; icon: string }[] = 
   { tag: "untouched", id: "untouched", label: "What's NOT Changing", icon: "🚫" },
   { tag: "risks", id: "risks", label: "Watch Out For", icon: "⚠️" },
   { tag: "confidence", id: "confidence", label: "How Sure Am I", icon: "📊" },
+  { tag: "security", id: "security", label: "Is It Secure?", icon: "🔒" },
   { tag: "code", id: "code", label: "The Code Changes", icon: "💻" },
   { tag: "verify", id: "verify", label: "How to Check It Worked", icon: "✅" },
 ];
@@ -14,7 +15,7 @@ function strictParse(text: string): ParsedSection[] | null {
   const sections: ParsedSection[] = [];
 
   for (const { tag, id, label, icon } of SECTION_MAP) {
-    const regex = new RegExp(\`<\${tag}>([\\s\\S]*?)</\${tag}>\`, "i");
+    const regex = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "i");
     const match = text.match(regex);
     if (match) {
       sections.push({ id, label, icon, content: match[1].trim() });
@@ -27,11 +28,12 @@ function strictParse(text: string): ParsedSection[] | null {
 function fuzzyParse(text: string): ParsedSection[] | null {
   const sections: ParsedSection[] = [];
   const patterns: { id: string; label: string; icon: string; regex: RegExp }[] = [
-    { id: "analysis", label: "What's Going On", icon: "🔍", regex: /(?:^|\n)#+\s*(?:analysis|what's happening|what's going on)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:approach|untouched|risks|confidence|code|verify)|$)/i },
-    { id: "approach", label: "The Plan", icon: "🔧", regex: /(?:^|\n)#+\s*(?:approach|the plan|what i'm changing)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:untouched|risks|confidence|code|verify)|$)/i },
-    { id: "untouched", label: "What's NOT Changing", icon: "🚫", regex: /(?:^|\n)#+\s*(?:untouched|what's not changing|not modifying)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:risks|confidence|code|verify)|$)/i },
-    { id: "risks", label: "Watch Out For", icon: "⚠️", regex: /(?:^|\n)#+\s*(?:risks|watch out|potential issues)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:confidence|code|verify)|$)/i },
-    { id: "confidence", label: "How Sure Am I", icon: "📊", regex: /(?:^|\n)#+\s*(?:confidence|how sure)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:code|verify)|$)/i },
+    { id: "analysis", label: "What's Going On", icon: "🔍", regex: /(?:^|\n)#+\s*(?:analysis|what's happening|what's going on)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:approach|untouched|risks|confidence|security|code|verify)|$)/i },
+    { id: "approach", label: "The Plan", icon: "🔧", regex: /(?:^|\n)#+\s*(?:approach|the plan|what i'm changing)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:untouched|risks|confidence|security|code|verify)|$)/i },
+    { id: "untouched", label: "What's NOT Changing", icon: "🚫", regex: /(?:^|\n)#+\s*(?:untouched|what's not changing|not modifying)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:risks|confidence|security|code|verify)|$)/i },
+    { id: "risks", label: "Watch Out For", icon: "⚠️", regex: /(?:^|\n)#+\s*(?:risks|watch out|potential issues)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:confidence|security|code|verify)|$)/i },
+    { id: "confidence", label: "How Sure Am I", icon: "📊", regex: /(?:^|\n)#+\s*(?:confidence|how sure)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:security|code|verify)|$)/i },
+    { id: "security", label: "Is It Secure?", icon: "🔒", regex: /(?:^|\n)#+\s*(?:security|is it secure)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*(?:code|verify)|$)/i },
     { id: "code", label: "The Code Changes", icon: "💻", regex: /(?:^|\n)#+\s*(?:code|code changes|the code)[:\s]*\n([\s\S]*?)(?=\n#+\s|\n---|\n\*\*verify|$)/i },
     { id: "verify", label: "How to Check It Worked", icon: "✅", regex: /(?:^|\n)#+\s*(?:verify|verification|how to (?:check|test))[:\s]*\n([\s\S]*?)$/i },
   ];
@@ -54,11 +56,11 @@ function keywordParse(text: string): ParsedSection[] | null {
     { id: "untouched", label: "What's NOT Changing", icon: "🚫", patterns: ["untouched", "not changing", "not modifying", "leaving alone"] },
     { id: "risks", label: "Watch Out For", icon: "⚠️", patterns: ["risk", "warning", "watch out", "caution", "side effect"] },
     { id: "confidence", label: "How Sure Am I", icon: "📊", patterns: ["confidence", "how sure", "certainty"] },
+    { id: "security", label: "Is It Secure?", icon: "🔒", patterns: ["security", "secure", "authentication", "authorization", "vulnerability"] },
     { id: "code", label: "The Code Changes", icon: "💻", patterns: ["```"] },
     { id: "verify", label: "How to Check It Worked", icon: "✅", patterns: ["verify", "test", "check it worked", "validation"] },
   ];
 
-  // Simple heuristic: look for paragraphs that start with or contain these keywords
   const paragraphs = text.split(/\n\n+/);
   const used = new Set<number>();
 
@@ -78,19 +80,15 @@ function keywordParse(text: string): ParsedSection[] | null {
 }
 
 export function parseResponse(text: string): ParsedResponse {
-  // Try strict XML parsing first
   const strict = strictParse(text);
   if (strict) return { sections: strict, raw: text };
 
-  // Try fuzzy markdown header parsing
   const fuzzy = fuzzyParse(text);
   if (fuzzy) return { sections: fuzzy, raw: text };
 
-  // Try keyword-based parsing
   const keyword = keywordParse(text);
   if (keyword) return { sections: keyword, raw: text };
 
-  // Raw fallback — display everything as-is
   return { sections: [], raw: text };
 }
 

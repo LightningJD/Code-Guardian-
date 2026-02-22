@@ -47,12 +47,18 @@ export interface ParsedResponse {
   raw: string;
 }
 
+export interface SecurityFlag {
+  level: "red" | "yellow";
+  message: string;
+}
+
 export interface DiffSummary {
   totalLines: number;
   newImports: number;
   newCodeUnits: number;
   estimatedImpact: "Small change" | "Medium change" | "Large change";
   warnings: string[];
+  securityFlags: SecurityFlag[];
 }
 
 export interface ModeConfig {
