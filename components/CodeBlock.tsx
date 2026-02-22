@@ -25,9 +25,16 @@ hljs.registerLanguage("python", python);
 interface CodeBlockProps {
   code: string;
   language?: string;
+  onApplyToFile?: (code: string) => void;
+  hasGitHub?: boolean;
 }
 
-export default function CodeBlock({ code, language }: CodeBlockProps) {
+export default function CodeBlock({
+  code,
+  language,
+  onApplyToFile,
+  hasGitHub,
+}: CodeBlockProps) {
   const codeRef = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -52,7 +59,6 @@ export default function CodeBlock({ code, language }: CodeBlockProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
       const textarea = document.createElement("textarea");
       textarea.value = code;
       document.body.appendChild(textarea);
@@ -66,17 +72,28 @@ export default function CodeBlock({ code, language }: CodeBlockProps) {
 
   return (
     <div className="relative group rounded-lg bg-[#1e1e1e] border border-guardian-border overflow-hidden my-2">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-guardian-card/50 border-b border-guardian-border">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-guardian-card/50 border-b border-guardian-border gap-2">
         <span className="text-xs text-guardian-muted">
           {language || "code"}
         </span>
-        <button
-          onClick={handleCopy}
-          className="text-xs px-2 py-1 rounded bg-guardian-card border border-guardian-border text-guardian-muted hover:text-guardian-text transition-colors min-h-[28px]"
-          aria-label="Copy code to clipboard"
-        >
-          {copied ? "Copied!" : "Copy Code"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleCopy}
+            className="text-xs px-2 py-1 rounded bg-guardian-card border border-guardian-border text-guardian-muted hover:text-guardian-text transition-colors min-h-[28px]"
+            aria-label="Copy code to clipboard"
+          >
+            {copied ? "Copied!" : "Copy Code"}
+          </button>
+          {hasGitHub && onApplyToFile && (
+            <button
+              onClick={() => onApplyToFile(code)}
+              className="text-xs px-2 py-1 rounded bg-guardian-accent/20 border border-guardian-accent/30 text-guardian-accent hover:bg-guardian-accent/30 transition-colors min-h-[28px]"
+              aria-label="Save this change to your project"
+            >
+              Apply to File
+            </button>
+          )}
+        </div>
       </div>
       <pre className="p-3 overflow-x-auto text-sm leading-relaxed">
         <code ref={codeRef} className="text-guardian-text">

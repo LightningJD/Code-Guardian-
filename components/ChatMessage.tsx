@@ -10,9 +10,16 @@ import DiffSummary from "./DiffSummary";
 interface ChatMessageProps {
   message: ChatMessageType;
   mode: Mode;
+  hasGitHub?: boolean;
+  onApplyCode?: (code: string) => void;
 }
 
-export default function ChatMessage({ message, mode }: ChatMessageProps) {
+export default function ChatMessage({
+  message,
+  mode,
+  hasGitHub,
+  onApplyCode,
+}: ChatMessageProps) {
   const isUser = message.role === "user";
 
   const parsed = useMemo(() => {
@@ -63,7 +70,12 @@ export default function ChatMessage({ message, mode }: ChatMessageProps) {
         {parsed && parsed.sections.length > 0 ? (
           <div className="space-y-1">
             {parsed.sections.map((section) => (
-              <ResponseSection key={section.id} section={section} />
+              <ResponseSection
+                key={section.id}
+                section={section}
+                hasGitHub={hasGitHub}
+                onApplyCode={onApplyCode}
+              />
             ))}
             {diffSummary && <DiffSummary summary={diffSummary} />}
           </div>

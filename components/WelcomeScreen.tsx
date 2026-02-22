@@ -2,6 +2,9 @@
 
 interface WelcomeScreenProps {
   onQuickStart: (prompt: string) => void;
+  isConnected: boolean;
+  repoName?: string;
+  branchName?: string;
 }
 
 const EXAMPLES = [
@@ -10,20 +13,52 @@ const EXAMPLES = [
   "I want to move my navigation to the side",
 ];
 
-export default function WelcomeScreen({ onQuickStart }: WelcomeScreenProps) {
+export default function WelcomeScreen({
+  onQuickStart,
+  isConnected,
+  repoName,
+  branchName,
+}: WelcomeScreenProps) {
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
       <div className="text-4xl mb-4">👋</div>
       <h2 className="text-xl font-bold text-guardian-text mb-2">
         Hey! I&apos;m Code Guardian.
       </h2>
-      <p className="text-sm text-guardian-muted mb-1 max-w-md">
-        I help you write safer code. Pick what you need help with above, then
-        tell me what&apos;s going on.
-      </p>
-      <p className="text-sm text-guardian-muted mb-8 max-w-md">
-        You can type a description, paste code, or even upload a screenshot.
-      </p>
+
+      {isConnected && repoName ? (
+        <>
+          <p className="text-sm text-guardian-text mb-1 max-w-md">
+            You&apos;re connected to{" "}
+            <span className="text-guardian-accent font-semibold">
+              {repoName.split("/").pop()}
+            </span>{" "}
+            on{" "}
+            <span className="text-guardian-accent font-semibold">
+              {branchName}
+            </span>
+            .
+          </p>
+          <p className="text-sm text-guardian-muted mb-2 max-w-md">
+            Pick what you need help with above, then tell me what&apos;s going
+            on.
+          </p>
+          <p className="text-sm text-guardian-muted mb-8 max-w-md">
+            Select files from the sidebar so I can see your code, or just
+            describe the problem.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-guardian-muted mb-1 max-w-md">
+            I help you write safer code. Pick what you need help with above,
+            then tell me what&apos;s going on.
+          </p>
+          <p className="text-sm text-guardian-muted mb-8 max-w-md">
+            You can type a description, paste code, or even upload a screenshot.
+          </p>
+        </>
+      )}
 
       <div className="w-full max-w-md space-y-2">
         <p className="text-xs text-guardian-muted uppercase tracking-wider mb-2">

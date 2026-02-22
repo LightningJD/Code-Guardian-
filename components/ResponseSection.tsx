@@ -7,9 +7,16 @@ import CodeBlock from "./CodeBlock";
 
 interface ResponseSectionProps {
   section: ParsedSection;
+  hasGitHub?: boolean;
+  onApplyCode?: (code: string) => void;
 }
 
-function renderContent(content: string, sectionId: string) {
+function renderContent(
+  content: string,
+  sectionId: string,
+  hasGitHub?: boolean,
+  onApplyCode?: (code: string) => void
+) {
   // For code sections, extract and render code blocks
   if (sectionId === "code") {
     const parts: React.ReactNode[] = [];
@@ -22,12 +29,23 @@ function renderContent(content: string, sectionId: string) {
       // Text before code block
       if (match.index > lastIndex) {
         parts.push(
-          <p key={key++} className="text-sm text-guardian-text whitespace-pre-wrap">
+          <p
+            key={key++}
+            className="text-sm text-guardian-text whitespace-pre-wrap"
+          >
             {content.slice(lastIndex, match.index).trim()}
           </p>
         );
       }
-      parts.push(<CodeBlock key={key++} code={match[2].trim()} language={match[1]} />);
+      parts.push(
+        <CodeBlock
+          key={key++}
+          code={match[2].trim()}
+          language={match[1]}
+          hasGitHub={hasGitHub}
+          onApplyToFile={onApplyCode}
+        />
+      );
       lastIndex = match.index + match[0].length;
     }
 
@@ -35,12 +53,25 @@ function renderContent(content: string, sectionId: string) {
     if (lastIndex < content.length) {
       const remaining = content.slice(lastIndex).trim();
       if (remaining) {
-        // Check if the remaining text itself looks like code without fences
-        if (remaining.includes("import ") || remaining.includes("function ") || remaining.includes("const ")) {
-          parts.push(<CodeBlock key={key++} code={remaining} />);
+        if (
+          remaining.includes("import ") ||
+          remaining.includes("function ") ||
+          remaining.includes("const ")
+        ) {
+          parts.push(
+            <CodeBlock
+              key={key++}
+              code={remaining}
+              hasGitHub={hasGitHub}
+              onApplyToFile={onApplyCode}
+            />
+          );
         } else {
           parts.push(
-            <p key={key++} className="text-sm text-guardian-text whitespace-pre-wrap">
+            <p
+              key={key++}
+              className="text-sm text-guardian-text whitespace-pre-wrap"
+            >
               {remaining}
             </p>
           );
@@ -50,13 +81,19 @@ function renderContent(content: string, sectionId: string) {
 
     // If no code blocks were found, treat the whole content as code
     if (parts.length === 0) {
-      return <CodeBlock code={content} />;
+      return (
+        <CodeBlock
+          code={content}
+          hasGitHub={hasGitHub}
+          onApplyToFile={onApplyCode}
+        />
+      );
     }
 
     return <>{parts}</>;
   }
 
-  // For other sections, render as text with basic markdown-like formatting
+  // For other sections, render as text
   return (
     <div className="text-sm text-guardian-text/90 whitespace-pre-wrap leading-relaxed">
       {content}
@@ -64,7 +101,11 @@ function renderContent(content: string, sectionId: string) {
   );
 }
 
-export default function ResponseSection({ section }: ResponseSectionProps) {
+export default function ResponseSection({
+  section,
+  hasGitHub,
+  onApplyCode,
+}: ResponseSectionProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
   // Color coding for confidence
@@ -79,7 +120,10 @@ export default function ResponseSection({ section }: ResponseSectionProps) {
   // Color coding for security
   if (section.id === "security") {
     const lower = section.content.toLowerCase();
-    if (lower.includes("no security concerns") || lower.includes("no concerns")) {
+    if (
+      lower.includes("no security concerns") ||
+      lower.includes("no concerns")
+    ) {
       headerAccent = "border-guardian-green";
     } else {
       headerAccent = "border-guardian-red";
@@ -87,7 +131,9 @@ export default function ResponseSection({ section }: ResponseSectionProps) {
   }
 
   return (
-    <div className={`rounded-lg border-l-4 ${headerAccent} bg-guardian-card/50 overflow-hidden mb-2`}>
+    <div
+      className={`rounded-lg border-l-4 ${headerAccent} bg-guardian-card/50 overflow-hidden mb-2`}
+    >
       <button
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full px-4 py-2.5 flex items-center gap-2 text-left hover:bg-guardian-card/80 transition-colors min-h-[44px]"
@@ -109,7 +155,7 @@ export default function ResponseSection({ section }: ResponseSectionProps) {
 
       {isExpanded && (
         <div className="px-4 pb-3">
-          {renderContent(section.content, section.id)}
+          {renderContent(section.content, section.id, hasGitHub, onApplyCode)}
         </div>
       )}
     </div>

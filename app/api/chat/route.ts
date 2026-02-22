@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { buildSystemPrompt } from "@/lib/prompts";
 import { getReinforcement, shouldReinforce } from "@/lib/ruleReinforcement";
-import { Mode } from "@/lib/types";
+import { Mode, SelectedFile, SearchResult } from "@/lib/types";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -9,41 +9,79 @@ const anthropic = new Anthropic({
 
 export async function POST(request: Request) {
   try {
-    if (!process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY === "your-key-here") {
+    if (
+      !process.env.ANTHROPIC_API_KEY ||
+      process.env.ANTHROPIC_API_KEY === "your-key-here"
+    ) {
       return new Response(
-        JSON.stringify({ error: "Code Guardian isn't connected yet. Add your API key to get started." }),
+        JSON.stringify({
+          error:
+            "Code Guardian isn't connected yet. Add your API key to get started.",
+        }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
 
     const body = await request.json();
-    const { mode, messages, fileName, additionalContext } = body;
+    const {
+      mode,
+      messages,
+      selectedFiles,
+      searchResults,
+      fileName,
+      additionalContext,
+    } = body;
 
     if (!mode || !messages || !Array.isArray(messages)) {
       return new Response(
-        JSON.stringify({ error: "Something went wrong. Try again, or start a new conversation." }),
+        JSON.stringify({
+          error:
+            "Something went wrong. Try again, or start a new conversation.",
+        }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
     const systemPrompt = buildSystemPrompt(mode);
 
+    // Build file context prefix
+    let fileContextPrefix = "";
+
+    if (selectedFiles && selectedFiles.length > 0) {
+      fileContextPrefix += "The user has the following files open:\n\n";
+      (selectedFiles as SelectedFile[]).forEach((f: SelectedFile) => {
+        fileContextPrefix += `=== ${f.path} ===\n${f.content}\n\n`;
+      });
+    }
+
+    if (searchResults && searchResults.length > 0) {
+      fileContextPrefix +=
+        "Codebase search found these potentially relevant files:\n";
+      (searchResults as SearchResult[]).forEach((r: SearchResult) => {
+        fileContextPrefix += `- ${r.path} (contains: ${r.snippet})\n`;
+      });
+      fileContextPrefix += "\n";
+    }
+
     // Build messages for the API
     const apiMessages = messages.map(
-      (msg: { role: string; content: string | unknown[] }, index: number) => {
+      (
+        msg: { role: string; content: string | unknown[] },
+        index: number
+      ) => {
         let content = msg.content;
 
-        // For the first user message, prepend fileName and additionalContext
+        // For the first user message, prepend all context
         if (index === 0 && msg.role === "user") {
-          let prefix = "";
+          let prefix = fileContextPrefix;
           if (fileName) prefix += `File: ${fileName}\n`;
-          if (additionalContext) prefix += `Additional context: ${additionalContext}\n`;
+          if (additionalContext)
+            prefix += `Additional context: ${additionalContext}\n`;
 
           if (prefix) {
             if (typeof content === "string") {
               content = prefix + "\n" + content;
             } else if (Array.isArray(content)) {
-              // Prepend text block to content array
               content = [{ type: "text", text: prefix }, ...content];
             }
           }
@@ -54,10 +92,15 @@ export async function POST(request: Request) {
     );
 
     // Rule reinforcement after 5th user message
-    const userMessageCount = messages.filter((m: { role: string }) => m.role === "user").length;
+    const userMessageCount = messages.filter(
+      (m: { role: string }) => m.role === "user"
+    ).length;
     if (shouldReinforce(userMessageCount)) {
       const lastIndex = apiMessages.length - 1;
-      if (apiMessages[lastIndex] && apiMessages[lastIndex].role === "user") {
+      if (
+        apiMessages[lastIndex] &&
+        apiMessages[lastIndex].role === "user"
+      ) {
         const reminder = getReinforcement(mode as Mode);
         const lastContent = apiMessages[lastIndex].content;
 
@@ -113,20 +156,28 @@ export async function POST(request: Request) {
 
     if (err.status === 429) {
       return new Response(
-        JSON.stringify({ error: "Whoa, slow down! Wait a few seconds and try again." }),
+        JSON.stringify({
+          error: "Whoa, slow down! Wait a few seconds and try again.",
+        }),
         { status: 429, headers: { "Content-Type": "application/json" } }
       );
     }
 
     if (err.status === 401) {
       return new Response(
-        JSON.stringify({ error: "Code Guardian isn't connected yet. Check your API key." }),
+        JSON.stringify({
+          error:
+            "Code Guardian isn't connected yet. Check your API key.",
+        }),
         { status: 401, headers: { "Content-Type": "application/json" } }
       );
     }
 
     return new Response(
-      JSON.stringify({ error: "Something went wrong. Try again, or start a new conversation." }),
+      JSON.stringify({
+        error:
+          "Something went wrong. Try again, or start a new conversation.",
+      }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }

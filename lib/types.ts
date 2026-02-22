@@ -25,12 +25,47 @@ export interface ChatMessage {
   timestamp: number;
 }
 
+export interface SelectedFile {
+  path: string;
+  content: string;
+  sha: string;
+}
+
+export interface SearchResult {
+  path: string;
+  snippet: string;
+}
+
+export interface StagedChange {
+  path: string;
+  content: string;
+  sha: string;
+  oldContent: string;
+  linesAdded: number;
+  linesRemoved: number;
+}
+
+export interface RepoInfo {
+  name: string;
+  full_name: string;
+  default_branch: string;
+  private: boolean;
+}
+
+export interface FileTreeNode {
+  path: string;
+  type: "blob" | "tree";
+  children?: FileTreeNode[];
+}
+
 export interface ChatRequest {
   mode: Mode;
   messages: {
     role: "user" | "assistant";
     content: string | MessageContent[];
   }[];
+  selectedFiles?: SelectedFile[];
+  searchResults?: SearchResult[];
   fileName?: string;
   additionalContext?: string;
 }
@@ -73,7 +108,8 @@ export const MODES: ModeConfig[] = [
     id: "bug-fix",
     icon: "🔧",
     name: "Fix a Problem",
-    description: "Something's broken and you need help fixing it without breaking other things",
+    description:
+      "Something's broken and you need help fixing it without breaking other things",
   },
   {
     id: "new-feature",
@@ -85,6 +121,7 @@ export const MODES: ModeConfig[] = [
     id: "design-change",
     icon: "🎨",
     name: "Change the Look",
-    description: "You want to move, remove, or rearrange things on your screen",
+    description:
+      "You want to move, remove, or rearrange things on your screen",
   },
 ];
